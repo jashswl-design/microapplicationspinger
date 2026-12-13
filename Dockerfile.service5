@@ -1,0 +1,18 @@
+# Stage 1: Build ROOT.war using Maven
+FROM maven:3.9-eclipse-temurin-17 AS builder
+WORKDIR /build
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package
+
+# Stage 2: Apache Tomcat 10.1 Runtime for Service 1
+FROM tomcat:10.1-jdk17
+RUN apt-get update && apt-get install -y curl iputils-ping && rm -rf /var/lib/apt/lists/*
+RUN rm -rf /usr/local/tomcat/webapps/*
+COPY --from=builder /build/target/ROOT.war /usr/local/tomcat/webapps/ROOT.war
+ENV APP_MODE=service
+ENV SERVICE_ID=5
+ENV TOTAL_SERVICES=5
+ENV CATALINA_OPTS="-Xms48m -Xmx96m"
+EXPOSE 8080
+CMD ["catalina.sh", "run"]
