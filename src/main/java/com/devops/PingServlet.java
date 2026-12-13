@@ -36,13 +36,15 @@ public class PingServlet extends HttpServlet {
     private int serviceId;
     private int totalServices;
     private String myName;
+    private String appMode;
 
     @Override
     public void init() {
         serviceId = Integer.parseInt(System.getenv().getOrDefault("SERVICE_ID", "1"));
         totalServices = Integer.parseInt(System.getenv().getOrDefault("TOTAL_SERVICES", "5"));
+        appMode = System.getenv().getOrDefault("APP_MODE", "service");
         myName = "Service " + serviceId;
-        System.out.println(">>> [" + myName + "] MicroApplicationsPinger initialized (container: service" + serviceId + ")");
+        System.out.println(">>> [" + myName + "] MicroApplicationsPinger initialized (mode=" + appMode + ")");
     }
 
     @Override
@@ -62,7 +64,7 @@ public class PingServlet extends HttpServlet {
                 handleMessages(resp);
                 break;
             default:
-                handleHome(resp);
+                handleHome(req, resp);
                 break;
         }
     }
@@ -154,20 +156,27 @@ public class PingServlet extends HttpServlet {
         }
     }
 
-    private void handleHome(HttpServletResponse resp) throws IOException {
+    private void handleHome(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        if ("status".equalsIgnoreCase(appMode)) {
+            resp.sendRedirect("/status");
+            return;
+        }
+
+        String host = escapeHtml(req.getServerName());
         resp.setStatus(200);
         resp.setContentType("text/html; charset=UTF-8");
         PrintWriter out = resp.getWriter();
 
         out.println("<!DOCTYPE html><html><head><title>MicroApplicationsPinger - " + myName + "</title>");
-        out.println("<style>body{font-family:Arial,sans-serif;max-width:700px;margin:30px auto;padding:0 16px;}");
+        out.println("<style>body{font-family:Arial,sans-serif;max-width:720px;margin:30px auto;padding:0 16px;}");
         out.println(".badge{display:inline-block;background:#e8f0fe;color:#1967d2;padding:4px 10px;border-radius:12px;font-size:13px;}");
         out.println(".btn{display:inline-block;padding:10px 16px;margin:6px 6px 6px 0;background:#1a73e8;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;}");
-        out.println(".rand{background:#d93025;}.refresh{background:#188038;}");
+        out.println(".rand{background:#d93025;}.refresh{background:#188038;}.status{background:#5f6368;}");
         out.println(".box{background:#f1f3f4;padding:12px;border-radius:6px;margin:14px 0;}</style></head><body>");
         out.println("<h1>MicroApplicationsPinger: " + myName + "</h1>");
         out.println("<p><span class='badge'>Apache Tomcat 10.1</span> <span class='badge'>Container: service"
-                + serviceId + "</span> <span class='badge'>Bridge: microapp-net</span></p>");
+                + serviceId + "</span> <span class='badge'>Bridge: microapp-net</span> "
+                + "<a class='btn status' href='http://" + host + ":9090/status'>Container Status (9090)</a></p>");
         out.println("<h3>Ping Another Micro Application:</h3><div>");
 
         for (int i = 1; i <= totalServices; i++) {
