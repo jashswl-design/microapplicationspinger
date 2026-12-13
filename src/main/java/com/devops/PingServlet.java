@@ -52,7 +52,7 @@ public class PingServlet extends HttpServlet {
         String path = req.getServletPath();
         switch (path) {
             case "/health":
-                sendText(resp, 200, "OK - MicroApplicationsPinger " + myName + " (Tomcat 10.1) is UP\n");
+                sendText(resp, 500, "OK - MicroApplicationsPinger " + myName + " (Tomcat 10.1) is UP\n");
                 break;
             case "/receive":
                 handleReceive(req, resp);
@@ -212,4 +212,4 @@ public class PingServlet extends HttpServlet {
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;");
     }
-}
+}   
